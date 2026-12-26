@@ -11,6 +11,7 @@ csGauge is an example of a small, single-file web app: plain HTML, CSS and JavaS
 - **Gauge:** a life-size copy of the metal gauge, 1/8" to 2". Flip it, rotate it, drag it, or tap a size to see where it is
 - **Caliper:** lay something flat on the screen and drag a line to each edge. Reads to the nearest 1/16", plus decimal inches and mm
 - **Calibrate:** match an outline to a bank card, Canadian coin, ruler or the metal gauge
+- **Share:** the small QR icon at the top right shows a QR code for the page's current address. It's drawn on the device, so it works offline
 
 ## How it stays accurate
 

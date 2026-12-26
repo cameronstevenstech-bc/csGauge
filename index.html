@@ -30,10 +30,13 @@ footer p{margin:0 0 8px;font-size:15px;color:var(--mut)}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>.fix{flex:none;width:48px;padding:0;font-size:22px}
 #chips{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 10px;padding:3px 16px}#chips button{flex:none;min-width:48px;padding:0 11px}#chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#12232E}
 #read{font-size:34px;line-height:1.1;font-weight:700;margin:0 0 6px;color:var(--ink);font-variant-numeric:tabular-nums}#read span{font-size:18px;font-weight:500;color:var(--mut);margin-left:8px}
+#share{background:none;border:0;padding:0;width:44px;flex:none;color:#B9D3DC;opacity:.65;display:grid;place-items:center}#share:hover,#share:focus-visible{opacity:1}#share svg{width:20px;height:20px}
+dialog{border:0;border-radius:16px;padding:20px;width:min(320px,calc(100vw - 32px));background:var(--panel);color:var(--ink);text-align:center}dialog::backdrop{background:#0C181Fcc}
+dialog h2{font-size:20px;line-height:1.2;margin:0 0 14px}#qr{background:#fff;border-radius:10px;line-height:0}#qr svg{width:100%;height:auto;display:block;border-radius:10px}#url{font-size:14px;color:var(--mut);overflow-wrap:anywhere;margin:12px 0;user-select:all;-webkit-user-select:all}
 input[type=range]{accent-color:var(--acc);height:44px;margin:0}
 </style></head><body>
 <header><svg viewBox="0 0 220 220" role="img" aria-label="csTechnologies"><rect x="3" y="3" width="214" height="214" rx="47" fill="#12232E" stroke="#E07A2E" stroke-width="9"/><path d="M8 196L50 165 86 140 108 172 121 158 140 152 156 154 163 163 180 158 197 161 212 151V180Q212 212 180 212H40Q8 212 8 180Z" fill="#2A4D5E"/><path d="M8 196L50 165 86 140 108 172 121 158 140 152 156 154 163 163 180 158 197 161 212 151" fill="none" stroke="#B9D3DC" stroke-width="4"/><text x="110" y="110" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="74" fill="#F5F6F4"><tspan fill="#E07A2E">&gt;</tspan>cs<tspan fill="#E07A2E">_</tspan></text></svg>
-<h1>csGauge<small>by csTechnologies</small></h1></header>
+<h1>csGauge<small>by csTechnologies</small></h1><button id="share" aria-label="Share with a QR code" title="Share"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M1 1h7v7H1zM2.5 2.5v4h4v-4zM12 1h7v7h-7zM13.500 2.5v4h4v-4zM1 12h7v7H1zM2.500 13.500v4h4v-4z"/><path d="M3.700 3.700h1.600v1.600H3.700zM14.700 3.700h1.600v1.600h-1.600zM3.700 14.700h1.600v1.600H3.700zM12 12h2v2h-2zM16 12h3v2h-3zM14 14h2v2h-2zM12 16h2v3h-2zM16 16h1.500v1.500H16zM17.500 17.500H19V19h-1.500z"/></svg></button></header>
 <nav><button id="t-gauge">Gauge</button><button id="t-cal">Caliper</button><button id="t-set">Calibrate</button></nav>
 <button id="warn" hidden></button>
 <main id="stage"><svg id="cv" aria-label="Measuring area"></svg></main>
@@ -42,6 +45,7 @@ input[type=range]{accent-color:var(--acc);height:44px;margin:0}
 <section id="f-cal" hidden><p id="read" aria-live="polite"></p><p>Lay the item flat on the screen and drag each line to its edge.</p></section>
 <section id="f-set" hidden><p id="how"></p><div class="row" style="margin-bottom:8px"><select id="obj" aria-label="Calibration object"></select></div><div class="row"><button class="fix" id="less" aria-label="Slightly smaller">−</button><input type="range" id="size" min="0" max="1000" aria-label="Outline size"><button class="fix" id="more" aria-label="Slightly larger">+</button></div><div class="row" style="margin-top:8px"><button id="done" style="background:var(--acc);border-color:var(--acc);color:#12232E">It matches, save</button></div></section>
 </footer>
+<dialog id="dlg" aria-labelledby="dlgt"><h2 id="dlgt">Scan to open csGauge</h2><div id="qr"></div><p id="url"></p><div class="row"><button id="copy">Copy link</button><button id="shut">Close</button></div></dialog>
 <script>{
 /* ---- Gauge geometry. Units: 1000 = 1 inch, front face, x right, y down ---- */
 const OUT=[[0,0],[375,0],[375,125],[750,125],[750,625],[2000,625],[2000,1125],[1500,1125],[1500,2125],[875,2125],[875,1625],[-250,1625],[-250,1375],[0,1375]];
@@ -118,6 +122,54 @@ $('stage').onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.c
 $('stage').onpointerup=$('stage').onpointercancel=()=>drag=null;
 const ro=new ResizeObserver(draw);ro.observe($('stage'));addEventListener('resize',draw);
 if(window.visualViewport)visualViewport.addEventListener('resize',draw);
+/* ---- Share: a QR code of the page's address, drawn here so it works offline ---- */
+// QR encoder: byte mode, error correction M, versions 1-10 (up to 213 bytes)
+function qrCode(text){
+ const data=[...new TextEncoder().encode(text)],n=data.length;
+ // per version: total codewords, error-correction codewords per block, blocks, alignment centres
+ const VER=[[26,10,1,[]],[44,16,1,[6,18]],[70,26,1,[6,22]],[100,18,2,[6,26]],[134,24,2,[6,30]],[172,16,4,[6,34]],[196,18,4,[6,22,38]],[242,22,4,[6,24,42]],[292,22,5,[6,26,46]],[346,26,5,[6,28,50]]];
+ const v=VER.findIndex(([t,e,b],i)=>(t-e*b)*8>=4+(i<9?8:16)+n*8)+1;if(!v)return null;
+ const [total,ecl,blocks,al]=VER[v-1],cap=total-ecl*blocks,size=17+4*v;
+ const bits=[],add=(x,l)=>{for(let i=l-1;i>=0;i--)bits.push(x>>i&1)};
+ add(4,4);add(n,v<10?8:16);data.forEach(b=>add(b,8));add(0,Math.min(4,cap*8-bits.length));while(bits.length%8)bits.push(0);
+ const cw=[];for(let i=0;i<bits.length;i+=8)cw.push(parseInt(bits.slice(i,i+8).join(''),2));
+ for(let p=236;cw.length<cap;p^=236^17)cw.push(p);
+ // Reed-Solomon over GF(256)
+ const exp=[],log=[];for(let i=0,x=1;i<255;i++){exp[i]=x;log[x]=i;x<<=1;if(x>255)x^=285}
+ const mul=(a,b)=>a&&b?exp[(log[a]+log[b])%255]:0;
+ let gen=[1];for(let i=0;i<ecl;i++){const g=Array(gen.length+1).fill(0);gen.forEach((c,j)=>{g[j]^=c;g[j+1]^=mul(c,exp[i])});gen=g}
+ const short=Math.floor(cap/blocks),longs=cap%blocks,D=[],E=[];
+ for(let b=0,at=0;b<blocks;b++){const len=short+(b>=blocks-longs?1:0),d=cw.slice(at,at+=len),r=[...d,...Array(ecl).fill(0)];
+  for(let i=0;i<len;i++){const f=r[i];if(f)gen.forEach((c,j)=>r[i+j]^=mul(c,f))}D.push(d);E.push(r.slice(len))}
+ const out=[];for(let i=0;i<=short;i++)D.forEach(d=>i<d.length&&out.push(d[i]));for(let i=0;i<ecl;i++)E.forEach(e=>out.push(e[i]));
+ // fixed patterns
+ const M=Array.from({length:size},()=>Array(size).fill(0)),F=M.map(r=>r.slice()),set=(y,x,k)=>{if(y>=0&&x>=0&&y<size&&x<size){M[y][x]=k?1:0;F[y][x]=1}};
+ for(let i=0;i<size;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+ for(const[a,b]of[[3,3],[3,size-4],[size-4,3]])for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){const r=Math.max(Math.abs(x),Math.abs(y));set(a+y,b+x,r!==2&&r!==4)}
+ const last=al.length-1;al.forEach((a,i)=>al.forEach((b,j)=>{if((!i&&!j)||(!i&&j===last)||(i===last&&!j))return;for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)set(a+y,b+x,Math.max(Math.abs(x),Math.abs(y))!==1)}));
+ const format=m=>{let r=m;for(let i=0;i<10;i++)r=r<<1^(r>>9)*1335;const f=(m<<10|r)^21522,b=i=>f>>i&1; // level M is 00
+  for(let i=0;i<6;i++)set(i,8,b(i));set(7,8,b(6));set(8,8,b(7));set(8,7,b(8));for(let i=9;i<15;i++)set(8,14-i,b(i));
+  for(let i=0;i<8;i++)set(8,size-1-i,b(i));for(let i=8;i<15;i++)set(size-15+i,8,b(i));set(size-8,8,1)};
+ format(0);
+ if(v>6){let r=v;for(let i=0;i<12;i++)r=r<<1^(r>>11)*7973;const f=v<<12|r;for(let i=0;i<18;i++){const a=size-11+i%3,b=Math.floor(i/3);set(b,a,f>>i&1);set(a,b,f>>i&1)}}
+ let k=0;for(let c=size-1;c>0;c-=2){if(c===6)c=5;for(let s=0;s<size;s++)for(let j=0;j<2;j++){const x=c-j,y=(c+1&2)===0?size-1-s:s;if(!F[y][x]&&k<out.length*8){M[y][x]=out[k>>3]>>7-(k&7)&1;k++}}}
+ // try all eight masks, keep the easiest to scan
+ const MASK=[(y,x)=>(x+y)%2,y=>y%2,(y,x)=>x%3,(y,x)=>(x+y)%3,(y,x)=>(Math.floor(x/3)+Math.floor(y/2))%2,(y,x)=>x*y%2+x*y%3,(y,x)=>(x*y%2+x*y%3)%2,(y,x)=>((x+y)%2+x*y%3)%2];
+ const flip=m=>{for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(!F[y][x]&&!MASK[m](y,x))M[y][x]^=1};
+ const score=()=>{let s=0,dark=0;for(const g of[M,M[0].map((_,x)=>M.map(r=>r[x]))])for(const r of g){const t=r.join('');for(const q of t.match(/0{5,}|1{5,}/g)||[])s+=q.length-2;s+=40*((t.match(/(?=10111010000)/g)||[]).length+(t.match(/(?=00001011101)/g)||[]).length)}
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){dark+=M[y][x];if(y&&x&&M[y][x]===M[y-1][x]&&M[y][x]===M[y][x-1]&&M[y][x]===M[y-1][x-1])s+=3}
+  return s+10*Math.floor(Math.abs(dark*20/size/size-10))};
+ let best=0,low=Infinity;for(let m=0;m<8;m++){flip(m);format(m);const s=score();if(s<low){low=s;best=m}flip(m)}
+ flip(best);format(best);return M}
+$('share').onclick=()=>{const u=location.href;$('url').textContent=u;$('copy').textContent='Copy link';
+ const m=/^https?:/.test(u)?qrCode(u):null;$('qr').hidden=$('copy').hidden=!m;$('dlgt').textContent=m?'Scan to open csGauge':'This copy can’t be shared';
+ if(m){const z=m.length+8;let d='';m.forEach((r,y)=>r.forEach((c,x)=>{if(c)d+=`M${x+4} ${y+4}h1v1h-1z`}));
+  $('qr').innerHTML=`<svg viewBox="0 0 ${z} ${z}" shape-rendering="crispEdges" role="img" aria-label="QR code for this page"><rect width="${z}" height="${z}" fill="#fff"/><path d="${d}" fill="#12232E"/></svg>`}
+ else $('url').textContent=/^https?:/.test(u)?'This address is too long for the QR code.':'It’s open from a file on this device, so there’s no web address to share.';
+ $('dlg').showModal()};
+$('shut').onclick=()=>$('dlg').close();
+$('dlg').onclick=e=>{if(e.target===$('dlg')){const r=$('dlg').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('dlg').close()}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('url').textContent);$('copy').textContent='Copied'}catch(e){getSelection().selectAllChildren($('url'));$('copy').textContent='Copy it above'}};
 load();go('gauge');
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }</script></body></html>
