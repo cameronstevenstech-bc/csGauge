@@ -28,7 +28,7 @@ nav{display:flex;background:var(--bar);padding:0 8px}nav button{flex:1;backgroun
 #stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 footer{background:var(--panel);border-top:1px solid var(--line);padding:10px 16px max(10px,env(safe-area-inset-bottom))}
 footer p{margin:0 0 8px;font-size:15px;color:var(--mut)}
-.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>.fix{flex:none;width:48px;padding:0;font-size:22px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}#f-gauge .row button{padding:0 6px}.row>.fix{flex:none;width:48px;padding:0;font-size:22px}
 #chips{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 10px;padding:3px 16px}#chips button{flex:none;min-width:48px;padding:0 11px}#chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#12232E}
 #read{font-size:34px;line-height:1.1;font-weight:700;margin:0 0 6px;color:var(--ink);font-variant-numeric:tabular-nums}#read span{font-size:18px;font-weight:500;color:var(--mut);margin-left:8px}
 #share{background:none;border:0;padding:0;width:44px;flex:none;color:#B9D3DC;opacity:.65;display:grid;place-items:center}#share:hover,#share:focus-visible{opacity:1}#share svg{width:20px;height:20px}
@@ -42,7 +42,7 @@ input[type=range]{accent-color:var(--acc);height:44px;margin:0}
 <button id="warn" hidden></button>
 <main id="stage"><svg id="cv" aria-label="Measuring area"></svg><div id="units" role="group" aria-label="Units"><button id="u-in" aria-label="Inches">in</button><button id="u-mm" aria-label="Millimetres">mm</button></div></main>
 <footer>
-<section id="f-gauge"><div id="chips" role="group" aria-label="Sizes"></div><div class="row"><button id="flip">Flip</button><button id="rot">Rotate</button><button id="ctr">Centre</button></div></section>
+<section id="f-gauge"><div id="chips" role="group" aria-label="Sizes"></div><div class="row"><button id="flip">Flip</button><button id="rot">Rotate</button><button id="ctr">Centre</button><button id="shape" title="Switch between the stepped gauge and the original">Original</button></div></section>
 <section id="f-cal" hidden><p id="read" aria-live="polite"></p><p>Lay the item flat on the screen and drag each line to its edge.</p></section>
 <section id="f-set" hidden><p id="how"></p><div class="row" style="margin-bottom:8px"><select id="obj" aria-label="Calibration object"></select></div><div class="row"><button class="fix" id="less" aria-label="Slightly smaller">−</button><input type="range" id="size" min="0" max="1000" aria-label="Outline size"><button class="fix" id="more" aria-label="Slightly larger">+</button></div><div class="row" style="margin-top:8px"><button id="done" style="background:var(--acc);border-color:var(--acc);color:#12232E">It matches, save</button></div></section>
 </footer>
@@ -79,9 +79,22 @@ const MFACE=(()=>{
  return [across(20,7.2,14,34)+across(30,16,9,39)+across(40,26,3,43)+across(50,41.5,0,50)
   +ledge(5,9,14,10,14)+ledge(5,34,39,10,34)+ledge(6,3,9,20,9)+ledge(4,39,43,20,39)+ledge(3,0,3,30,3)+ledge(7,43,50,30,43)+name(25,32.5),
   up(15,46.5,30,45)+up(25,6,20,45)+up(35,11.5,10,45)+up(45,17.5,0,45)+up(10,36.5,10,20)+lines(`M${h(12)} ${h(20)}H${h(15)}`)+name(18,30)]})();
-const SET={in:{out:OUT,mir:MIR,sizes:SIZES,per:1000,mid:[875,1062.5],hole:[1200,1840,35],mark:1,name:'inch'},mm:{out:MOUT,mir:5000,sizes:MSIZES,per:2540,mid:[2500,2250],hole:[2400,280,150],mark:2.54,name:'millimetre'}};
+/* ---- Stepped inch gauge: csGauge's own shape. Units: 1000 = 1 inch, drawn on a 1/8 inch grid (g) ----
+   The two slopes step at different heights, so 14 corners give every eighth from 1/8 to 2 inches. */
+const g=v=>v*125;
+const POUT=[[5,0],[11,0],[11,5],[13,5],[13,7],[14,7],[14,11],[16,11],[16,15],[0,15],[0,9],[2,9],[2,2],[5,2]].map(p=>p.map(g));
+const PSIZES=[['⅛',.125,13,7,14,7],['¼',.25,14,11,16,11],['⅜',.375,2,2,5,2],['½',.5,15,11,15,15],['⅝',.625,10,0,10,5],['¾',.75,5,1,11,1],['⅞',.875,2.6,2,2.6,9],['1',1,13.5,7,13.5,15],['1⅛',1.125,2,4,11,4],['1¼',1.25,12,5,12,15],['1⅜',1.375,2,6,13,6],['1½',1.5,2,8.4,14,8.4],['1⅝',1.625,4.2,2,4.2,15],['1¾',1.75,0,10,14,10],['1⅞',1.875,5.9,0,5.9,15],['2',2,0,14.2,16,14.2]].map(([t,n,...s])=>[t,n,...s.map(g)]);
+const PFACE=(()=>{
+ const line=d=>`<path fill="none" stroke="#111" stroke-width="11" d="${d}"/>`,half=(w,n)=>w&&n?1.05:.75;
+ const across=(w,n,d,y,a,b,c=(a+b)/2)=>line(`M${g(a)} ${g(y)}H${g(c-half(w,n))}M${g(c+half(w,n))} ${g(y)}H${g(b)}`)+L(w,n,d,g(c),g(y),0,.88);
+ const up=(w,n,d,x,a,b,c=(a+b)/2)=>line(`M${g(16-x)} ${g(a)}V${g(c-half(w,n))}M${g(16-x)} ${g(c+half(w,n))}V${g(b)}`)+L(w,n,d,g(16-x),g(c),-90,.88);
+ const bar=(x,y)=>line(`M${g(16-x-.5)} ${g(y)}h${g(1)}`),name=(x,y,f)=>`<text x="${g(x)}" y="${g(y)}" font-size="${f}" text-anchor="middle">csGauge</text><text x="${g(x)}" y="${g(y)+f*.62}" font-size="${f*.6}" text-anchor="middle">inches</text>`;
+ return [across('',3,4,1,5,11)+across(1,1,8,4,2,11)+across(1,3,8,6,2,13)+across(1,1,2,8.4,2,14)+across(1,3,4,10,0,14)+across(2,'','',14.2,0,16)
+   +line(`M${g(13)} ${g(7)}v110M${g(14)} ${g(11)}v210M${g(5)} ${g(2)}v170`)+L('',1,8,g(13.5),g(7.55),0,.6)+L('',1,4,g(15),g(11.95),0,.88)+L('',3,8,g(3.5),g(2.85),0,.88)+name(8,12.4,175),
+  up('',1,2,15,11,15)+up(1,'','',13.5,7,15,11.6)+up(1,1,4,12,5,15,8.8)+up('',5,8,10,0,5)+bar(10,5)+up('',3,4,1,9,15)+up('',7,8,2.6,2,9)+bar(2.6,9)+up(1,5,8,4.2,2,15,9)+up(1,7,8,5.9,0,15,6.5)+name(7,11.6,145)].map(s=>s.replace(/<path d=/g,'<path fill="none" stroke="#111" d='))})();
+const SET={peak:{out:POUT,mir:2000,sizes:PSIZES,per:1000,mid:[1000,937.5],hole:[1000,290,60],mark:1,name:'inch'},in:{out:OUT,mir:MIR,sizes:SIZES,per:1000,mid:[875,1062.5],hole:[1200,1840,35],mark:1,name:'inch'},mm:{out:MOUT,mir:5000,sizes:MSIZES,per:2540,mid:[2500,2250],hole:[2400,280,150],mark:2.54,name:'millimetre'}};
 const pts=(b,u='in')=>SET[u].out.map(([x,y])=>(b?SET[u].mir-x:x)+','+y).join(' ');
-function face(b,metal=true,u='in'){const[hx,hy,hr]=SET[u].hole;return `<defs><linearGradient id="mt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9EBEC"/><stop offset=".5" stop-color="#C9CCCE"/><stop offset="1" stop-color="#DFE1E3"/></linearGradient></defs><polygon points="${pts(b,u)}" fill="${metal?'url(#mt)':'#fff'}"/><g fill="#111" stroke="none" font-family="Helvetica,Arial,'Liberation Sans',sans-serif" font-weight="700"><g fill="none" stroke="#111" stroke-width="12"></g>${u==='mm'?MFACE[b]:FACE[b].replace(/<path/g,'<path fill="none" stroke="#111"').replace(/^(<path[^>]*?)"\/>/,'$1" stroke-width="12"/>')}</g><circle cx="${b?SET[u].mir-hx:hx}" cy="${hy}" r="${hr}" fill="${metal?'var(--bg,#fff)':'#fff'}" stroke="#111" stroke-width="${metal?0:6*SET[u].mark}"/>`}
+function face(b,metal=true,u='in'){const[hx,hy,hr]=SET[u].hole;return `<defs><linearGradient id="mt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9EBEC"/><stop offset=".5" stop-color="#C9CCCE"/><stop offset="1" stop-color="#DFE1E3"/></linearGradient></defs><polygon points="${pts(b,u)}" fill="${metal?'url(#mt)':'#fff'}"/><g fill="#111" stroke="none" font-family="Helvetica,Arial,'Liberation Sans',sans-serif" font-weight="700"><g fill="none" stroke="#111" stroke-width="12"></g>${u==='mm'?MFACE[b]:u==='peak'?PFACE[b]:FACE[b].replace(/<path/g,'<path fill="none" stroke="#111"').replace(/^(<path[^>]*?)"\/>/,'$1" stroke-width="12"/>')}</g><circle cx="${b?SET[u].mir-hx:hx}" cy="${hy}" r="${hr}" fill="${metal?'var(--bg,#fff)':'#fff'}" stroke="#111" stroke-width="${metal?0:6*SET[u].mark}"/>`}
 window.gauge={face,pts};
 /* ---- Calibration: stored in hardware pixels per inch, so browser zoom cancels out ---- */
 const $=i=>document.getElementById(i),dpr=()=>window.devicePixelRatio||1;
@@ -93,15 +106,17 @@ const ppi=()=>hw/dpr(); // CSS px per real inch
 const OBJ=[['Bank card or driver’s licence',53.98,85.6,'short side'],['Toonie ($2 coin)',28,0],['Loonie ($1 coin)',26.5,0],['Canadian quarter',23.88,0],['The metal gauge (2 in arm)',50.8,0,'g'],['Ruler (50 mm)',50,0,'r']];
 $('obj').innerHTML=OBJ.map((o,i)=>`<option value="${i}">${o[0]}</option>`).join('');
 let unit=get('csgauge:unit')==='mm'?'mm':'in';
-const chips=()=>$('chips').innerHTML=SET[unit].sizes.map((s,i)=>`<button data-i="${i}" aria-pressed="false" aria-label="${s[1]} ${SET[unit].name}">${s[0]}${unit==='in'?'″':''}</button>`).join('');
-function setUnit(u){unit=u;put('csgauge:unit',u);sel=-1;$('u-in').setAttribute('aria-pressed',u==='in');$('u-mm').setAttribute('aria-pressed',u==='mm');chips();$('chips').scrollLeft=0;draw()}
+const chips=()=>$('chips').innerHTML=SET[shown()].sizes.map((s,i)=>`<button data-i="${i}" aria-pressed="false" aria-label="${s[1]} ${SET[unit].name}">${s[0]}${unit==='in'?'″':''}</button>`).join('');
+// inches come in two shapes: the stepped one, and the original metal gauge
+let classic=get('csgauge:shape')==='original';const shown=()=>unit==='in'&&!classic?'peak':unit;
+function setUnit(u){unit=u;put('csgauge:unit',u);sel=-1;$('shape').hidden=u!=='in';$('shape').textContent=classic?'Stepped':'Original';$('u-in').setAttribute('aria-pressed',u==='in');$('u-mm').setAttribute('aria-pressed',u==='mm');chips();$('chips').scrollLeft=0;draw()}
 let tab='gauge',back=0,rot=0,pos=[0,0],sel=-1,cal=[.2,.7],W=1,H=1;
 const LO=40,HI=260; // slider range, CSS px per inch
 const cv=$('cv');
 function frac(v){const n=Math.round(v*16),w=Math.floor(n/16);let a=n%16,b=16;if(!a)return w+'″';while(a%2==0){a/=2;b/=2}return (w?w+' ':'')+a+'/'+b+'″'}
 function draw(){load();const r=$('stage').getBoundingClientRect();W=r.width;H=r.height;const p=ppi();let s='';
- if(tab==='gauge'){const S=SET[unit],q=60*S.mark,k=p/S.per,cx=W/2+pos[0],cy=H/2+pos[1];
-  s=`<g transform="translate(${cx} ${cy}) rotate(${rot}) scale(${k}) translate(${-S.mid[0]} ${-S.mid[1]})">${face(back,true,unit)}`;
+ if(tab==='gauge'){const S=SET[shown()],q=60*S.mark,k=p/S.per,cx=W/2+pos[0],cy=H/2+pos[1];
+  s=`<g transform="translate(${cx} ${cy}) rotate(${rot}) scale(${k}) translate(${-S.mid[0]} ${-S.mid[1]})">${face(back,true,shown())}`;
   if(sel>=0){const[,,a,b,c,d]=S.sizes[sel],m=x=>back?S.mir-x:x,X=m(a),Y=m(c),h=b===d;
    s+=`<path d="M${X} ${b}L${Y} ${d}${h?`M${X} ${b-q}v${2*q}M${Y} ${b-q}v${2*q}`:`M${X-q} ${b}h${2*q}M${X-q} ${d}h${2*q}`}" stroke="#E0560A" stroke-width="${26*S.mark}" fill="none"/>`}
   s+='</g>'}
@@ -122,6 +137,7 @@ function draw(){load();const r=$('stage').getBoundingClientRect();W=r.width;H=r.
  $('warn').hidden=tab==='set'?!z:ok&&!z;$('warn').textContent=z?'You’re pinch-zoomed, so sizes are off. Zoom back out.':'This screen isn’t calibrated yet, so sizes are a guess. Calibrate now'}
 function go(t){tab=t;for(const n of['gauge','cal','set']){$('t-'+n).setAttribute('aria-pressed',n===t);$('f-'+n).hidden=n!==t}$('units').hidden=t==='set';$('units').className=t==='cal'?'low':'';draw()}
 for(const n of['gauge','cal','set'])$('t-'+n).onclick=()=>go(n);
+$('shape').onclick=()=>{classic=!classic;put('csgauge:shape',classic?'original':'stepped');setUnit('in')};
 $('u-in').onclick=()=>setUnit('in');$('u-mm').onclick=()=>setUnit('mm');$('units').onpointerdown=e=>e.stopPropagation();
 $('warn').onclick=()=>go('set');
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel=sel===+b.dataset.i?-1:+b.dataset.i;for(const c of $('chips').children)c.setAttribute('aria-pressed',+c.dataset.i===sel);draw()};
