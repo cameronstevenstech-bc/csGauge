@@ -24,6 +24,7 @@ header svg{width:38px;height:38px;flex:none}h1{font-size:20px;line-height:1.1;ma
 nav{display:flex;background:var(--bar);padding:0 8px}nav button{flex:1;background:none;border:0;border-bottom:4px solid transparent;border-radius:0;color:#B9D3DC;padding:0 4px}nav button[aria-pressed=true]{color:#fff;border-color:var(--acc)}
 #warn{background:var(--acc);color:#12232E;border:0;border-radius:0;padding:8px 16px;text-align:left;font-size:15px}
 #stage{flex:1;position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#units{position:absolute;right:12px;top:12px;display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}#units.low{top:62px}#units button{border:0;border-radius:0;min-width:46px;padding:0;background:none}#units button[aria-pressed=true]{background:var(--acc);color:#12232E}#units button:focus-visible{outline-offset:-3px}
 #stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 footer{background:var(--panel);border-top:1px solid var(--line);padding:10px 16px max(10px,env(safe-area-inset-bottom))}
 footer p{margin:0 0 8px;font-size:15px;color:var(--mut)}
@@ -39,7 +40,7 @@ input[type=range]{accent-color:var(--acc);height:44px;margin:0}
 <h1>csGauge<small>by csTechnologies</small></h1><button id="share" aria-label="Share with a QR code" title="Share"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M1 1h7v7H1zM2.5 2.5v4h4v-4zM12 1h7v7h-7zM13.500 2.5v4h4v-4zM1 12h7v7H1zM2.500 13.500v4h4v-4z"/><path d="M3.700 3.700h1.600v1.600H3.700zM14.700 3.700h1.600v1.600h-1.600zM3.700 14.700h1.600v1.600H3.700zM12 12h2v2h-2zM16 12h3v2h-3zM14 14h2v2h-2zM12 16h2v3h-2zM16 16h1.500v1.500H16zM17.500 17.500H19V19h-1.500z"/></svg></button></header>
 <nav><button id="t-gauge">Gauge</button><button id="t-cal">Caliper</button><button id="t-set">Calibrate</button></nav>
 <button id="warn" hidden></button>
-<main id="stage"><svg id="cv" aria-label="Measuring area"></svg></main>
+<main id="stage"><svg id="cv" aria-label="Measuring area"></svg><div id="units" role="group" aria-label="Units"><button id="u-in" aria-label="Inches">in</button><button id="u-mm" aria-label="Millimetres">mm</button></div></main>
 <footer>
 <section id="f-gauge"><div id="chips" role="group" aria-label="Sizes"></div><div class="row"><button id="flip">Flip</button><button id="rot">Rotate</button><button id="ctr">Centre</button></div></section>
 <section id="f-cal" hidden><p id="read" aria-live="polite"></p><p>Lay the item flat on the screen and drag each line to its edge.</p></section>
@@ -47,7 +48,7 @@ input[type=range]{accent-color:var(--acc);height:44px;margin:0}
 </footer>
 <dialog id="dlg" aria-labelledby="dlgt"><h2 id="dlgt">Scan to open csGauge</h2><div id="qr"></div><p id="url"></p><div class="row"><button id="copy">Copy link</button><button id="shut">Close</button></div></dialog>
 <script>{
-/* ---- Gauge geometry. Units: 1000 = 1 inch, front face, x right, y down ---- */
+/* ---- Gauge geometry. Inch gauge. Units: 1000 = 1 inch, front face, x right, y down ---- */
 const OUT=[[0,0],[375,0],[375,125],[750,125],[750,625],[2000,625],[2000,1125],[1500,1125],[1500,2125],[875,2125],[875,1625],[-250,1625],[-250,1375],[0,1375]];
 const MIR=1750; // back face: x -> 1750 - x
 // each size and where it lives on the outline: label, inches, x1,y1,x2,y2
@@ -64,8 +65,23 @@ const FACE=[
  +L('',3,8,145,215,0)+L('',3,4,420,375,0)+L(1,3,8,125,785,-90)+L(1,1,4,1345,760,0)+L('',1,2,1900,878,90)+L(1,'','',1370,1635,90)+L('',5,8,1190,2005,180)+L(1,1,8,430,1500,180)+L('',1,4,-120,1500,-90,.9)+T(790,1080),
  (()=>{const m=x=>MIR-x;return `<path d="M${m(100)} 0V850M${m(100)} 1135V1625M${m(0)} 760H${m(930)}M${m(1130)} 760H${m(2000)}M${m(-250)} 1530H${m(-205)}M${m(-75)} 1530H${m(440)}M${m(710)} 1530H${m(1500)}M${m(1370)} 625V1230M${m(1370)} 1490V2125M${m(1870)} 625V795M${m(1870)} 985V1125M${m(875)} 2020H${m(1090)}M${m(1300)} 2020H${m(1500)}M${m(-145)} 1375V1408M${m(-145)} 1592V1625M${m(375)} 215V345M${m(375)} 260H${m(465)}M${m(665)} 260H${m(750)}"/>`
  +L(1,5,8,m(100),1000,90)+L(2,'','',m(1030),760,0)+L(1,3,4,m(575),1530,180)+L(1,1,2,m(1370),1360,-90)+L('',1,2,m(1870),895,-90)+L('',5,8,m(1195),2020,180)+L('',1,4,m(-145),1500,90,.9)+L('',1,8,m(215),105,-90,.9)+L('',3,8,m(565),255,0)+T(m(830),1085)})()];
-const pts=b=>OUT.map(([x,y])=>(b?MIR-x:x)+','+y).join(' ');
-function face(b,metal=true){return `<defs><linearGradient id="mt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9EBEC"/><stop offset=".5" stop-color="#C9CCCE"/><stop offset="1" stop-color="#DFE1E3"/></linearGradient></defs><polygon points="${pts(b)}" fill="${metal?'url(#mt)':'#fff'}"/><g fill="#111" stroke="none" font-family="Helvetica,Arial,'Liberation Sans',sans-serif" font-weight="700"><g fill="none" stroke="#111" stroke-width="12"></g>${FACE[b].replace(/<path/g,'<path fill="none" stroke="#111"').replace(/^(<path[^>]*?)"\/>/,'$1" stroke-width="12"/>')}</g><circle cx="${b?550:1200}" cy="1840" r="35" fill="${metal?'var(--bg,#fff)':'#fff'}" stroke="#111" stroke-width="${metal?0:6}"/>`}
+/* ---- Metric gauge: csGauge's own stepped-mountain shape. Units: 100 = 1 mm, front face ----
+   Tiers are 20, 30, 40 and 50 wide; heights from the base are 15, 25, 35 and 45; ledges are 3 to 7. */
+const MOUT=[[14,0],[34,0],[34,10],[39,10],[39,20],[43,20],[43,30],[50,30],[50,45],[0,45],[0,30],[3,30],[3,20],[9,20],[9,10],[14,10]].map(p=>p.map(v=>v*100));
+const MSIZES=[[3,0,30,3,30],[4,39,20,43,20],[5,9,10,14,10],[6,3,20,9,20],[7,43,30,50,30],[10,36.5,10,36.5,20],[15,50,30,50,45],[20,14,0,34,0],[25,6,20,6,45],[30,9,16,39,16],[35,11.5,10,11.5,45],[40,3,26,43,26],[45,17.5,0,17.5,45],[50,0,45,50,45]].map(([n,...s])=>[n,n,...s.map(v=>v*100)]);
+const MFACE=(()=>{
+ const N=(t,x,y,r=0,f=430)=>`<text transform="translate(${x*100} ${y*100}) rotate(${r})" y="${f*.36}" font-size="${f}" text-anchor="middle">${t}</text>`;
+ const lines=d=>`<path fill="none" stroke="#111" stroke-width="28" d="${d}"/>`,h=v=>v*100;
+ const across=(n,y,a,b)=>{const c=(a+b)/2;return lines(`M${h(a)} ${h(y)}H${h(c-3.2)}M${h(c+3.2)} ${h(y)}H${h(b)}`)+N(n,c,y)};
+ const up=(n,x,a,b)=>{const X=50-x,c=(a+b)/2;return lines(`M${h(X)} ${h(a)}V${h(c-3)}M${h(X)} ${h(c+3)}V${h(b)}`)+N(n,X,c,-90)};
+ const ledge=(n,a,b,y,inner)=>lines(`M${h(inner)} ${h(y)}v360`)+N(n,(a+b)/2,y+2,0,340);
+ const name=(x,y)=>N('csGauge',x,y,0,440)+N('millimetres',x,y+3.8,0,270);
+ return [across(20,7.2,14,34)+across(30,16,9,39)+across(40,26,3,43)+across(50,41.5,0,50)
+  +ledge(5,9,14,10,14)+ledge(5,34,39,10,34)+ledge(6,3,9,20,9)+ledge(4,39,43,20,39)+ledge(3,0,3,30,3)+ledge(7,43,50,30,43)+name(25,32.5),
+  up(15,46.5,30,45)+up(25,6,20,45)+up(35,11.5,10,45)+up(45,17.5,0,45)+up(10,36.5,10,20)+lines(`M${h(12)} ${h(20)}H${h(15)}`)+name(18,30)]})();
+const SET={in:{out:OUT,mir:MIR,sizes:SIZES,per:1000,mid:[875,1062.5],hole:[1200,1840,35],mark:1,name:'inch'},mm:{out:MOUT,mir:5000,sizes:MSIZES,per:2540,mid:[2500,2250],hole:[2400,280,150],mark:2.54,name:'millimetre'}};
+const pts=(b,u='in')=>SET[u].out.map(([x,y])=>(b?SET[u].mir-x:x)+','+y).join(' ');
+function face(b,metal=true,u='in'){const[hx,hy,hr]=SET[u].hole;return `<defs><linearGradient id="mt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9EBEC"/><stop offset=".5" stop-color="#C9CCCE"/><stop offset="1" stop-color="#DFE1E3"/></linearGradient></defs><polygon points="${pts(b,u)}" fill="${metal?'url(#mt)':'#fff'}"/><g fill="#111" stroke="none" font-family="Helvetica,Arial,'Liberation Sans',sans-serif" font-weight="700"><g fill="none" stroke="#111" stroke-width="12"></g>${u==='mm'?MFACE[b]:FACE[b].replace(/<path/g,'<path fill="none" stroke="#111"').replace(/^(<path[^>]*?)"\/>/,'$1" stroke-width="12"/>')}</g><circle cx="${b?SET[u].mir-hx:hx}" cy="${hy}" r="${hr}" fill="${metal?'var(--bg,#fff)':'#fff'}" stroke="#111" stroke-width="${metal?0:6*SET[u].mark}"/>`}
 window.gauge={face,pts};
 /* ---- Calibration: stored in hardware pixels per inch, so browser zoom cancels out ---- */
 const $=i=>document.getElementById(i),dpr=()=>window.devicePixelRatio||1;
@@ -76,23 +92,25 @@ function load(){const k=key();if(k===cur)return;cur=k;const v=+(mem[k]||get(k));
 const ppi=()=>hw/dpr(); // CSS px per real inch
 const OBJ=[['Bank card or driver’s licence',53.98,85.6,'short side'],['Toonie ($2 coin)',28,0],['Loonie ($1 coin)',26.5,0],['Canadian quarter',23.88,0],['The metal gauge (2 in arm)',50.8,0,'g'],['Ruler (50 mm)',50,0,'r']];
 $('obj').innerHTML=OBJ.map((o,i)=>`<option value="${i}">${o[0]}</option>`).join('');
-$('chips').innerHTML=SIZES.map((s,i)=>`<button data-i="${i}" aria-pressed="false" aria-label="${s[1]} inch">${s[0]}″</button>`).join('');
+let unit=get('csgauge:unit')==='mm'?'mm':'in';
+const chips=()=>$('chips').innerHTML=SET[unit].sizes.map((s,i)=>`<button data-i="${i}" aria-pressed="false" aria-label="${s[1]} ${SET[unit].name}">${s[0]}${unit==='in'?'″':''}</button>`).join('');
+function setUnit(u){unit=u;put('csgauge:unit',u);sel=-1;$('u-in').setAttribute('aria-pressed',u==='in');$('u-mm').setAttribute('aria-pressed',u==='mm');chips();$('chips').scrollLeft=0;draw()}
 let tab='gauge',back=0,rot=0,pos=[0,0],sel=-1,cal=[.2,.7],W=1,H=1;
 const LO=40,HI=260; // slider range, CSS px per inch
 const cv=$('cv');
 function frac(v){const n=Math.round(v*16),w=Math.floor(n/16);let a=n%16,b=16;if(!a)return w+'″';while(a%2==0){a/=2;b/=2}return (w?w+' ':'')+a+'/'+b+'″'}
 function draw(){load();const r=$('stage').getBoundingClientRect();W=r.width;H=r.height;const p=ppi();let s='';
- if(tab==='gauge'){const k=p/1000,cx=W/2+pos[0],cy=H/2+pos[1];
-  s=`<g transform="translate(${cx} ${cy}) rotate(${rot}) scale(${k}) translate(-875 -1062.5)">${face(back)}`;
-  if(sel>=0){const[,,a,b,c,d]=SIZES[sel],m=x=>back?MIR-x:x,X=m(a),Y=m(c),h=b===d;
-   s+=`<path d="M${X} ${b}L${Y} ${d}${h?`M${X} ${b-60}v120M${Y} ${b-60}v120`:`M${X-60} ${b}h120M${X-60} ${d}h120`}" stroke="#E0560A" stroke-width="26" fill="none"/>`}
+ if(tab==='gauge'){const S=SET[unit],q=60*S.mark,k=p/S.per,cx=W/2+pos[0],cy=H/2+pos[1];
+  s=`<g transform="translate(${cx} ${cy}) rotate(${rot}) scale(${k}) translate(${-S.mid[0]} ${-S.mid[1]})">${face(back,true,unit)}`;
+  if(sel>=0){const[,,a,b,c,d]=S.sizes[sel],m=x=>back?S.mir-x:x,X=m(a),Y=m(c),h=b===d;
+   s+=`<path d="M${X} ${b}L${Y} ${d}${h?`M${X} ${b-q}v${2*q}M${Y} ${b-q}v${2*q}`:`M${X-q} ${b}h${2*q}M${X-q} ${d}h${2*q}`}" stroke="#E0560A" stroke-width="${26*S.mark}" fill="none"/>`}
   s+='</g>'}
- if(tab==='cal'){const a=cal[0]*W,b=cal[1]*W,n=Math.floor(W/p*16);let t='';
-  for(let i=0;i<=n;i++){const x=i*p/16,l=i%16?i%8?i%4?i%2?8:12:17:23:32;t+=`M${x} 0V${l}`}
+ if(tab==='cal'){const a=cal[0]*W,b=cal[1]*W,mm=unit==='mm',st=mm?p/25.4:p/16,n=Math.floor(W/st);let t='';
+  for(let i=0;i<=n;i++){const x=i*st,l=mm?i%10?i%5?10:20:32:i%16?i%8?i%4?i%2?8:12:17:23:32;t+=`M${x} 0V${l}`}
   s=`<rect x="${Math.min(a,b)}" width="${Math.abs(b-a)}" height="${H}" fill="var(--acc)" opacity=".14"/><path d="${t}" stroke="var(--ink)" stroke-width="1"/>`;
-  for(let i=1;i<=W/p;i++)s+=`<text x="${i*p}" y="48" text-anchor="middle" font-size="15" fill="var(--ink)">${i}</text>`;
+  const big=mm?p/2.54:p;for(let i=1;i<=W/big;i++)s+=`<text x="${i*big}" y="48" text-anchor="middle" font-size="15" fill="var(--ink)">${mm?i*10:i}</text>`;
   [a,b].forEach(x=>s+=`<path d="M${x} 0V${H}" stroke="var(--acc)" stroke-width="1.5"/><g transform="translate(${x} ${H-44})"><circle r="22" fill="var(--acc)"/><path d="M-5 -6l-6 6 6 6M5 -6l6 6-6 6" fill="none" stroke="#12232E" stroke-width="2.5"/></g>`);
-  const v=Math.abs(b-a)/p,h=frac(v)+`<span>${v.toFixed(2)} in · ${(v*25.4).toFixed(1)} mm</span>`;if($('read').innerHTML!==h)$('read').innerHTML=h}
+  const v=Math.abs(b-a)/p,h=mm?`${(v*25.4).toFixed(1)} mm<span>${(v*2.54).toFixed(2)} cm · ${frac(v)}</span>`:frac(v)+`<span>${v.toFixed(2)} in · ${(v*25.4).toFixed(1)} mm</span>`;if($('read').innerHTML!==h)$('read').innerHTML=h}
  if(tab==='set'){const o=OBJ[$('obj').value],w=o[1]/25.4*p,x=(W-w)/2,st='fill="var(--acc)" fill-opacity=".16" stroke="var(--acc)" stroke-width="1.5"';
   if(o[3]==='g'||o[3]==='r')s=`<rect x="${x}" y="${H*.3}" width="${w}" height="${H*.4}" ${st}/><path d="M${x} ${H*.1}V${H*.9}M${x+w} ${H*.1}V${H*.9}" stroke="var(--acc)" stroke-width="1.5"/>`;
   else if(o[2]){const h=o[2]/25.4*p,y=Math.max(12,(H-h)/2);s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${3.18/25.4*p}" ${st}/>`}
@@ -102,8 +120,9 @@ function draw(){load();const r=$('stage').getBoundingClientRect();W=r.width;H=r.
  cv.innerHTML=s;
  const z=window.visualViewport&&Math.abs(visualViewport.scale-1)>.01;
  $('warn').hidden=tab==='set'?!z:ok&&!z;$('warn').textContent=z?'You’re pinch-zoomed, so sizes are off. Zoom back out.':'This screen isn’t calibrated yet, so sizes are a guess. Calibrate now'}
-function go(t){tab=t;for(const n of['gauge','cal','set']){$('t-'+n).setAttribute('aria-pressed',n===t);$('f-'+n).hidden=n!==t}draw()}
+function go(t){tab=t;for(const n of['gauge','cal','set']){$('t-'+n).setAttribute('aria-pressed',n===t);$('f-'+n).hidden=n!==t}$('units').hidden=t==='set';$('units').className=t==='cal'?'low':'';draw()}
 for(const n of['gauge','cal','set'])$('t-'+n).onclick=()=>go(n);
+$('u-in').onclick=()=>setUnit('in');$('u-mm').onclick=()=>setUnit('mm');$('units').onpointerdown=e=>e.stopPropagation();
 $('warn').onclick=()=>go('set');
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel=sel===+b.dataset.i?-1:+b.dataset.i;for(const c of $('chips').children)c.setAttribute('aria-pressed',+c.dataset.i===sel);draw()};
 $('flip').onclick=()=>{back=1-back;draw()};$('rot').onclick=()=>{rot=(rot+90)%360;draw()};$('ctr').onclick=()=>{pos=[0,0];rot=0;draw()};
@@ -170,6 +189,6 @@ $('share').onclick=()=>{const u=location.href;$('url').textContent=u;$('copy').t
 $('shut').onclick=()=>$('dlg').close();
 $('dlg').onclick=e=>{if(e.target===$('dlg')){const r=$('dlg').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('dlg').close()}};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('url').textContent);$('copy').textContent='Copied'}catch(e){getSelection().selectAllChildren($('url'));$('copy').textContent='Copy it above'}};
-load();go('gauge');
+load();setUnit(unit);go('gauge');
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }</script></body></html>
