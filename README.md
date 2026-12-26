@@ -8,7 +8,7 @@ csGauge is an example of a small, single-file web app: plain HTML, CSS and JavaS
 
 ## What it does
 
-- **Inch gauge:** a life-size copy of the metal gauge, 1/8" to 2". Flip it, rotate it, drag it, or tap a size to see where it is
+- **Inch gauge:** a stepped shape with all 16 eighths from 1/8" to 2". Flip it, rotate it, drag it, or tap a size to see where it is. The Original button switches to a life-size copy of the 14-size metal gauge
 - **Metric gauge:** its own stepped-mountain shape, with 14 sizes in millimetres: 3, 4, 5, 6, 7, 10, then every 5 up to 50
 - **Caliper:** lay something flat on the screen and drag a line to each edge. Reads in inches (to the nearest 1/16") or millimetres
 - **Calibrate:** match an outline to a bank card, Canadian coin, ruler or the metal gauge
@@ -31,11 +31,12 @@ Matching the card to within 0.25 mm puts a 2" reading within about 0.01".
 
 ## Printable gauge
 
-[`print/`](print) has both gauges, each as front and back 600 dpi images, a one-page PDF and a DXF cutting outline:
+[`print/`](print) has all three gauges, each as front and back 600 dpi images, a one-page PDF and a DXF cutting outline:
 
 | | PDF | DXF outline |
 | --- | --- | --- |
-| Inch | [measuring-gauge-actual-size.pdf](print/measuring-gauge-actual-size.pdf) | [measuring-gauge-outline.dxf](print/measuring-gauge-outline.dxf), in inches |
+| Inch, stepped | [stepped-inch-gauge-actual-size.pdf](print/stepped-inch-gauge-actual-size.pdf) | [stepped-inch-gauge-outline.dxf](print/stepped-inch-gauge-outline.dxf), in inches |
+| Inch, original | [measuring-gauge-actual-size.pdf](print/measuring-gauge-actual-size.pdf) | [measuring-gauge-outline.dxf](print/measuring-gauge-outline.dxf), in inches |
 | Metric | [metric-gauge-actual-size.pdf](print/metric-gauge-actual-size.pdf) | [metric-gauge-outline.dxf](print/metric-gauge-outline.dxf), in millimetres |
 
 Print PDFs at 100% with "Fit to page" off, then check the printed scale with a ruler. DXF lines are the finished size, so allow for the width of the cut.
