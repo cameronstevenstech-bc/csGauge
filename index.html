@@ -34,6 +34,7 @@ footer p{margin:0 0 8px;font-size:15px;color:var(--mut)}
 #share{background:none;border:0;padding:0;width:44px;flex:none;color:#B9D3DC;opacity:.65;display:grid;place-items:center}#share:hover,#share:focus-visible{opacity:1}#share svg{width:20px;height:20px}
 dialog{border:0;border-radius:16px;padding:20px;width:min(320px,calc(100vw - 32px));background:var(--panel);color:var(--ink);text-align:center}dialog::backdrop{background:#0C181Fcc}
 dialog h2{font-size:20px;line-height:1.2;margin:0 0 14px}#qr{background:#fff;border-radius:10px;line-height:0}#qr svg{width:100%;height:auto;display:block;border-radius:10px}#url{font-size:14px;color:var(--mut);overflow-wrap:anywhere;margin:12px 0;user-select:all;-webkit-user-select:all}
+#diag{font:inherit;font-size:18px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;height:44px;padding:0 12px;flex:0 0 96px}button:disabled{opacity:.45;cursor:default}#obj{width:100%;text-overflow:ellipsis}
 input[type=range]{accent-color:var(--acc);height:44px;margin:0}
 </style></head><body>
 <header><svg viewBox="0 0 220 220" role="img" aria-label="csTechnologies"><rect x="3" y="3" width="214" height="214" rx="47" fill="#12232E" stroke="#E07A2E" stroke-width="9"/><path d="M8 196L50 165 86 140 108 172 121 158 140 152 156 154 163 163 180 158 197 161 212 151V180Q212 212 180 212H40Q8 212 8 180Z" fill="#2A4D5E"/><path d="M8 196L50 165 86 140 108 172 121 158 140 152 156 154 163 163 180 158 197 161 212 151" fill="none" stroke="#B9D3DC" stroke-width="4"/><text x="110" y="110" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="74" fill="#F5F6F4"><tspan fill="#E07A2E">&gt;</tspan>cs<tspan fill="#E07A2E">_</tspan></text></svg>
@@ -44,7 +45,7 @@ input[type=range]{accent-color:var(--acc);height:44px;margin:0}
 <footer>
 <section id="f-gauge"><div id="chips" role="group" aria-label="Sizes"></div><div class="row"><button id="flip">Flip</button><button id="rot">Rotate</button><button id="ctr">Centre</button><button id="shape" title="Switch between the stepped gauge and the original">Original</button></div></section>
 <section id="f-cal" hidden><p id="read" aria-live="polite"></p><p>Lay the item flat on the screen and drag each line to its edge.</p></section>
-<section id="f-set" hidden><p id="how"></p><div class="row" style="margin-bottom:8px"><select id="obj" aria-label="Calibration object"></select></div><div class="row"><button class="fix" id="less" aria-label="Slightly smaller">−</button><input type="range" id="size" min="0" max="1000" aria-label="Outline size"><button class="fix" id="more" aria-label="Slightly larger">+</button></div><div class="row" style="margin-top:8px"><button id="done" style="background:var(--acc);border-color:var(--acc);color:#12232E">It matches, save</button></div></section>
+<section id="f-set" hidden><p id="how"></p><div class="row" style="margin-bottom:8px"><select id="obj" aria-label="Calibration object"></select></div><div class="row" id="byscr" hidden><label for="diag">Screen diagonal, in inches</label><input id="diag" inputmode="decimal" autocomplete="off" placeholder="6.1"></div><div class="row" id="adj"><button class="fix" id="less" aria-label="Slightly smaller">−</button><input type="range" id="size" min="0" max="1000" aria-label="Outline size"><button class="fix" id="more" aria-label="Slightly larger">+</button></div><div class="row" style="margin-top:8px"><button id="done" style="background:var(--acc);border-color:var(--acc);color:#12232E">It matches, save</button></div></section>
 </footer>
 <dialog id="dlg" aria-labelledby="dlgt"><h2 id="dlgt">Scan to open csGauge</h2><div id="qr"></div><p id="url"></p><div class="row"><button id="copy">Copy link</button><button id="shut">Close</button></div></dialog>
 <script>{
@@ -103,8 +104,18 @@ const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v
 const mem={};let cur='',hw=0,ok=false;
 function load(){const k=key();if(k===cur)return;cur=k;const v=+(mem[k]||get(k));ok=v>40&&v<1500;hw=ok?v:(matchMedia('(pointer:coarse)').matches?155:96)*dpr()}
 const ppi=()=>hw/dpr(); // CSS px per real inch
-const OBJ=[['Bank card or driver’s licence',53.98,85.6,'short side'],['Toonie ($2 coin)',28,0],['Loonie ($1 coin)',26.5,0],['Canadian quarter',23.88,0],['The metal gauge (2 in arm)',50.8,0,'g'],['Ruler (50 mm)',50,0,'r']];
-$('obj').innerHTML=OBJ.map((o,i)=>`<option value="${i}">${o[0]}</option>`).join('');
+// name, width in mm, shape, height in mm, instruction
+const OBJ=[
+ ['Bank, gift or other wallet card',53.98,'card',85.6,'Any card the size of a bank card works. Lay it upright on the outline and adjust until both long edges line up.'],
+ ['LEGO 2×4 brick',31.8,'box',15.8,'Lay the brick studs up, long way across. Adjust until both ends line up.'],
+ ['Ruler (50 mm)',50,'lines',0,'Lay a ruler across. Adjust until the lines are 50 mm apart.'],
+ ['Nothing handy: use my screen size',50,'screen',0,'Enter the advertised diagonal, such as 6.1 for a phone or 27 for a monitor, with browser zoom at 100%. Less exact than an object.'],
+ ['Toonie ($2)',28,'coin',0,'Lay the coin on the circle. Adjust until the rim just covers it.'],
+ ['Loonie ($1)',26.5,'coin',0,'Lay the coin on the circle. Adjust until the rim just covers it.'],
+ ['Canadian quarter',23.88,'coin',0,'Lay the coin on the circle. Adjust until the rim just covers it.'],
+ ['Original metal gauge (2 in)',50.8,'lines',0,'Lay the 2 in length across. Adjust until it spans line to line.']];
+const opt=(a,b)=>OBJ.slice(a,b).map((o,i)=>`<option value="${a+i}">${o[0]}</option>`).join('');
+$('obj').innerHTML=`<optgroup label="No coins needed">${opt(0,4)}</optgroup><optgroup label="Coins">${opt(4,7)}</optgroup><optgroup label="Other">${opt(7,8)}</optgroup>`;
 let unit=get('csgauge:unit')==='mm'?'mm':'in';
 const chips=()=>$('chips').innerHTML=SET[shown()].sizes.map((s,i)=>`<button data-i="${i}" aria-pressed="false" aria-label="${s[1]} ${SET[unit].name}">${s[0]}${unit==='in'?'″':''}</button>`).join('');
 // inches come in two shapes: the stepped one, and the original metal gauge
@@ -113,6 +124,7 @@ function setUnit(u){unit=u;put('csgauge:unit',u);sel=-1;$('shape').hidden=u!=='i
 let tab='gauge',back=0,rot=0,pos=[0,0],sel=-1,cal=[.2,.7],W=1,H=1;
 const LO=40,HI=260; // slider range, CSS px per inch
 const cv=$('cv');
+const diagIn=()=>parseFloat($('diag').value.replace(',','.')),diagOK=()=>{const v=Math.hypot(screen.width,screen.height)/diagIn();return v>=LO&&v<=HI};
 function frac(v){const n=Math.round(v*16),w=Math.floor(n/16);let a=n%16,b=16;if(!a)return w+'″';while(a%2==0){a/=2;b/=2}return (w?w+' ':'')+a+'/'+b+'″'}
 function draw(){load();const r=$('stage').getBoundingClientRect();W=r.width;H=r.height;const p=ppi();let s='';
  if(tab==='gauge'){const S=SET[shown()],q=60*S.mark,k=p/S.per,cx=W/2+pos[0],cy=H/2+pos[1];
@@ -126,11 +138,13 @@ function draw(){load();const r=$('stage').getBoundingClientRect();W=r.width;H=r.
   const big=mm?p/2.54:p;for(let i=1;i<=W/big;i++)s+=`<text x="${i*big}" y="48" text-anchor="middle" font-size="15" fill="var(--ink)">${mm?i*10:i}</text>`;
   [a,b].forEach(x=>s+=`<path d="M${x} 0V${H}" stroke="var(--acc)" stroke-width="1.5"/><g transform="translate(${x} ${H-44})"><circle r="22" fill="var(--acc)"/><path d="M-5 -6l-6 6 6 6M5 -6l6 6-6 6" fill="none" stroke="#12232E" stroke-width="2.5"/></g>`);
   const v=Math.abs(b-a)/p,h=mm?`${(v*25.4).toFixed(1)} mm<span>${(v*2.54).toFixed(2)} cm · ${frac(v)}</span>`:frac(v)+`<span>${v.toFixed(2)} in · ${(v*25.4).toFixed(1)} mm</span>`;if($('read').innerHTML!==h)$('read').innerHTML=h}
- if(tab==='set'){const o=OBJ[$('obj').value],w=o[1]/25.4*p,x=(W-w)/2,st='fill="var(--acc)" fill-opacity=".16" stroke="var(--acc)" stroke-width="1.5"';
-  if(o[3]==='g'||o[3]==='r')s=`<rect x="${x}" y="${H*.3}" width="${w}" height="${H*.4}" ${st}/><path d="M${x} ${H*.1}V${H*.9}M${x+w} ${H*.1}V${H*.9}" stroke="var(--acc)" stroke-width="1.5"/>`;
-  else if(o[2]){const h=o[2]/25.4*p,y=Math.max(12,(H-h)/2);s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${3.18/25.4*p}" ${st}/>`}
-  else s=`<circle cx="${W/2}" cy="${H/2}" r="${w/2}" ${st}/>`;
-  $('how').textContent=o[2]?'Lay the card upright on the outline. Adjust until both long edges line up.':o[3]==='g'?'Lay the 2 in length across. Adjust until it spans line to line.':o[3]==='r'?'Lay a ruler across. Adjust until the lines are 50 mm apart.':'Lay the coin on the circle. Adjust until the rim just covers it.';
+ if(tab==='set'){const o=OBJ[$('obj').value],k=o[2],w=o[1]/25.4*p,x=(W-w)/2,h=o[3]/25.4*p,scr=k==='screen',st='fill="var(--acc)" fill-opacity=".16" stroke="var(--acc)" stroke-width="1.5"';
+  if(k==='card')s=`<rect x="${x}" y="${Math.max(12,(H-h)/2)}" width="${w}" height="${h}" rx="${3.18/25.4*p}" ${st}/>`;
+  else if(k==='box')s=`<rect x="${x}" y="${(H-h)/2}" width="${w}" height="${h}" ${st}/>`;
+  else if(k==='coin')s=`<circle cx="${W/2}" cy="${H/2}" r="${w/2}" ${st}/>`;
+  else s=`<rect x="${x}" y="${H*.3}" width="${w}" height="${H*.4}" ${st}/><path d="M${x} ${H*.1}V${H*.9}M${x+w} ${H*.1}V${H*.9}" stroke="var(--acc)" stroke-width="1.5"/>`;
+  if(scr)s+=`<text x="${W/2}" y="${H/2+5}" text-anchor="middle" font-size="15" fill="var(--ink)">Should be 50 mm</text>`;
+  $('how').textContent=o[4];$('adj').hidden=scr;$('byscr').hidden=!scr;$('done').textContent=scr?'Use this size':'It matches, save';$('done').disabled=scr&&!diagOK();
   $('size').value=(p-LO)/(HI-LO)*1000}
  cv.innerHTML=s;
  const z=window.visualViewport&&Math.abs(visualViewport.scale-1)>.01;
@@ -142,7 +156,10 @@ $('u-in').onclick=()=>setUnit('in');$('u-mm').onclick=()=>setUnit('mm');$('units
 $('warn').onclick=()=>go('set');
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel=sel===+b.dataset.i?-1:+b.dataset.i;for(const c of $('chips').children)c.setAttribute('aria-pressed',+c.dataset.i===sel);draw()};
 $('flip').onclick=()=>{back=1-back;draw()};$('rot').onclick=()=>{rot=(rot+90)%360;draw()};$('ctr').onclick=()=>{pos=[0,0];rot=0;draw()};
-$('obj').onchange=draw;
+$('obj').onchange=()=>{if(OBJ[$('obj').value][2]==='screen')fromDiag();draw()};
+// advertised diagonal in inches, against the screen's own size in CSS pixels
+const fromDiag=()=>{if(diagOK())setP(Math.hypot(screen.width,screen.height)/diagIn());else draw()};
+$('diag').oninput=fromDiag;
 const setP=v=>{hw=Math.min(HI,Math.max(LO,v))*dpr();draw()};
 $('size').oninput=e=>setP(LO+e.target.value/1000*(HI-LO));
 // one tap moves the outline by a quarter of a CSS pixel
